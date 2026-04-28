@@ -1,10 +1,20 @@
 /**
+ * External dependencies
+ */
+import clsx from 'clsx';
+
+/**
  * WordPress dependencies
  */
 import { Page } from '@wordpress/admin-ui';
 import { useState, lazy, Suspense } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import type { ComponentType } from '@wordpress/element';
+
+/**
+ * Internal dependencies
+ */
+import styles from './style.module.css';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TEMPORARY DEMO — DELETE WHEN THE WIDGET RENDERING ENGINE LANDS.
