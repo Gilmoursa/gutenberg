@@ -18,7 +18,7 @@ import styles from './style.module.css';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TEMPORARY DEMO — DELETE WHEN THE WIDGET RENDERING ENGINE LANDS.
-// This file hardcodes a single widget (`hello-world`) behind a Suspense
+// This file hardcodes widgets behind a Suspense
 // boundary just to prove the end-to-end pipeline (wp-build → script module →
 // import map → dynamic import). The real implementation will ship a generic
 // widget renderer driven by layout state, not a hardcoded import.
