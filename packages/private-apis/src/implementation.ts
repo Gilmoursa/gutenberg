@@ -50,6 +50,7 @@ const CORE_MODULES_USING_PRIVATE_APIS = [
 	'@wordpress/user-post-types',
 	'@wordpress/user-taxonomies',
 	'@wordpress/views',
+	'@wordpress/widgets',
 ];
 
 /*
