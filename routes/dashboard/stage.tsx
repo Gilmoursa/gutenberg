@@ -1,34 +1,9 @@
 /**
- * External dependencies
- */
-import clsx from 'clsx';
-
-/**
  * WordPress dependencies
  */
 import { Page } from '@wordpress/admin-ui';
-import { useState, lazy, Suspense } from '@wordpress/element';
+import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import type { ComponentType } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
-import styles from './style.module.css';
-
-// ─────────────────────────────────────────────────────────────────────────────
-// TEMPORARY DEMO — DELETE WHEN THE WIDGET RENDERING ENGINE LANDS.
-// This file hardcodes widgets behind a Suspense
-// boundary just to prove the end-to-end pipeline (wp-build → script module →
-// import map → dynamic import). The real implementation will ship a generic
-// widget renderer driven by layout state, not a hardcoded import.
-// ─────────────────────────────────────────────────────────────────────────────
-
-// Opaque to the bundler; resolved at runtime via the WordPress import map.
-const importFromImportMap = new Function(
-	'specifier',
-	'return import( specifier );'
-) as ( specifier: string ) => Promise< { default: ComponentType } >;
 
 /**
  * Internal dependencies
@@ -39,7 +14,63 @@ import { useWidgetTypes } from './widget-types';
 const DEFAULT_LAYOUT: DashboardWidget[] = [
 	{
 		uuid: '1',
-		type: 'wordpress/hello-world',
+		type: 'core/welcome',
+		placement: {
+			width: 'full',
+			height: 1,
+		},
+	},
+	{
+		uuid: '2',
+		type: 'wordpress/quick-draft',
+		placement: {
+			width: 'fill',
+			height: 1,
+		},
+	},
+	{
+		uuid: '3',
+		type: 'core/activity',
+		placement: {
+			width: 'fill',
+			height: 1,
+		},
+	},
+	{
+		uuid: '4',
+		type: 'wordpress/site-health',
+		placement: {
+			width: 'fill',
+			height: 1,
+		},
+	},
+	{
+		uuid: '5',
+		type: 'wordpress/site-preview',
+		placement: {
+			width: 'fill',
+			height: 1,
+		},
+	},
+	{
+		uuid: '6',
+		type: 'core/events',
+		placement: {
+			width: 'fill',
+			height: 1,
+		},
+	},
+	{
+		uuid: '7',
+		type: 'core/news',
+		placement: {
+			width: 'fill',
+			height: 1,
+		},
+	},
+	{
+		uuid: '8',
+		type: 'wordpress/hello-dolly',
 		placement: {
 			width: 'full',
 			height: 1,
