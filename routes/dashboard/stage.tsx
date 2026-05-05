@@ -23,6 +23,7 @@ const DEFAULT_LAYOUT: DashboardWidget[] = [
 	{
 		uuid: '2',
 		type: 'wordpress/quick-draft',
+		type: 'core/quick-draft',
 		placement: {
 			width: 'fill',
 			height: 1,
@@ -39,6 +40,7 @@ const DEFAULT_LAYOUT: DashboardWidget[] = [
 	{
 		uuid: '4',
 		type: 'wordpress/site-health',
+		type: 'core/site-health',
 		placement: {
 			width: 'fill',
 			height: 1,
@@ -47,6 +49,7 @@ const DEFAULT_LAYOUT: DashboardWidget[] = [
 	{
 		uuid: '5',
 		type: 'wordpress/site-preview',
+		type: 'core/site-preview',
 		placement: {
 			width: 'fill',
 			height: 1,
@@ -71,6 +74,7 @@ const DEFAULT_LAYOUT: DashboardWidget[] = [
 	{
 		uuid: '8',
 		type: 'wordpress/hello-dolly',
+		type: 'core/hello-dolly',
 		placement: {
 			width: 'full',
 			height: 1,
