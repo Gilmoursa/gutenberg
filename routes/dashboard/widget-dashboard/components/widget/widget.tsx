@@ -2,6 +2,7 @@
  * WordPress dependencies
  */
 import { forwardRef, useMemo } from '@wordpress/element';
+import { Card } from '@wordpress/ui';
 
 /**
  * Internal dependencies
@@ -43,13 +44,16 @@ export const Widget = forwardRef< HTMLDivElement, WidgetProps >(
 
 		return (
 			<WidgetContextProvider value={ contextValue }>
-				<div
+				<Card.Root
 					ref={ ref }
 					className={ styles.widget }
 					{ ...( editMode ? { inert: '' } : {} ) }
 				>
+					<Card.Header>
+						<Card.Title>{ widgetType.title }</Card.Title>
+					</Card.Header>
 					<WidgetRender widget={ widget } widgetType={ widgetType } />
-				</div>
+				</Card.Root>
 			</WidgetContextProvider>
 		);
 	}
