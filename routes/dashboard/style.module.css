@@ -4,6 +4,7 @@
 	gap: var(--wpds-dimension-padding-lg);
 	align-items: start;
 	margin: var(--wpds-dimension-padding-lg);
+	padding-bottom: var(--wpds-dimension-padding-lg);
 }
 
 .widget {
