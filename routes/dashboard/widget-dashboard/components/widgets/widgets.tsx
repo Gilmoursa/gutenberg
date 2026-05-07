@@ -14,7 +14,7 @@ import type { DashboardGridLayoutItem } from '@wordpress/grid';
  * Internal dependencies
  */
 import { useDashboardInternalContext } from '../../context/dashboard-context';
-import { WidgetChrome } from '../widget-chrome';
+import { WidgetChrome, WidgetChromeActionableArea } from '../widget-chrome';
 import styles from './widgets.module.css';
 import type { DashboardWidget, WidgetName } from '../../types';
 
@@ -72,6 +72,11 @@ export const Widgets = forwardRef< HTMLDivElement, WidgetsProps >(
 				key={ widget.uuid }
 				widget={ widget }
 				index={ index }
+				actionableArea={
+					editMode ? (
+						<WidgetChromeActionableArea widget={ widget } />
+					) : undefined
+				}
 			/>
 		) );
 
