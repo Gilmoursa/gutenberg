@@ -1,6 +1,7 @@
 import type { CropperState, Size } from '../types';
 import { ABSOLUTE_MIN_ZOOM, DEFAULT_STATE, MAX_ZOOM } from '../constants';
 import { cropperReducer, enforceContainment, isStateDirty } from '../state';
+import { MIN_CROP_SOURCE_SIZE } from '../stencil-math';
 import {
 	createCamera,
 	screenToWorld,
@@ -331,7 +332,6 @@ describe( 'cropperReducer — SETTLE_CROP', () => {
 
 	it( 'preserves image selection across 50 random crop/zoom/pan combos', () => {
 		let passCount = 0;
-		let skippedCappedCount = 0;
 		for ( let i = 0; i < 50; i++ ) {
 			// Generate deterministic-ish crop rects.
 			const cropW = 0.15 + ( ( i * 7 ) % 8 ) / 10;
@@ -359,21 +359,6 @@ describe( 'cropperReducer — SETTLE_CROP', () => {
 				type: 'SETTLE_CROP',
 			} );
 
-			const normalizedRatio =
-				state.cropRect.width / state.cropRect.height;
-			let newH = 1;
-			let newW = normalizedRatio;
-			if ( newW > 1 ) {
-				newW = 1;
-				newH = 1 / normalizedRatio;
-			}
-			const expectedUncappedZoom =
-				state.zoom * ( newH / state.cropRect.height );
-			if ( expectedUncappedZoom > MAX_ZOOM ) {
-				skippedCappedCount++;
-				continue;
-			}
-
 			const regionBefore = getCropWorldRegion( state, IMAGE, CONTAINER );
 			const regionAfter = getCropWorldRegion( settled, IMAGE, CONTAINER );
 
@@ -399,8 +384,7 @@ describe( 'cropperReducer — SETTLE_CROP', () => {
 			expect( dh ).toBeLessThanOrEqual( tol );
 			passCount++;
 		}
-		expect( passCount + skippedCappedCount ).toBe( 50 );
-		expect( passCount ).toBeGreaterThan( 0 );
+		expect( passCount ).toBe( 50 );
 	} );
 
 	it( 'diagonal corner drag: small crop settles accurately', () => {
@@ -463,8 +447,8 @@ describe( 'cropperReducer — SETTLE_CROP', () => {
 		expect( regionAfter.minY ).toBeCloseTo( regionBefore.minY, 1 );
 	} );
 
-	it( 'diagonal drag to very small crop does not over-zoom', () => {
-		// Extreme case: 10% crop. Zoom should be ~10x (or capped at MAX_ZOOM).
+	it( 'diagonal drag to very small crop preserves selection', () => {
+		// Extreme case: 10% crop. Zoom should be proportional to 1 / 0.1.
 		const afterDrag = enforceContainment(
 			makeState( {
 				cropRect: { x: 0.45, y: 0.45, width: 0.1, height: 0.1 },
@@ -475,8 +459,6 @@ describe( 'cropperReducer — SETTLE_CROP', () => {
 
 		const settled = cropperReducer( afterDrag, { type: 'SETTLE_CROP' } );
 
-		// Zoom should be proportional to 1/0.1 = 10.
-		// But MAX_ZOOM may cap it.
 		expect( settled.zoom ).toBeLessThanOrEqual( 10 );
 		expect( settled.zoom ).toBeGreaterThan( 5 );
 
@@ -487,7 +469,7 @@ describe( 'cropperReducer — SETTLE_CROP', () => {
 		expect( wAfter ).toBeCloseTo( wBefore, 1 );
 	} );
 
-	it( 'caps settle zoom for crops smaller than the maximum zoom can preserve', () => {
+	it( 'preserves image selection above MAX_ZOOM for very small crops', () => {
 		const afterDrag = enforceContainment(
 			makeState( {
 				cropRect: { x: 0.475, y: 0.475, width: 0.05, height: 0.05 },
@@ -498,13 +480,77 @@ describe( 'cropperReducer — SETTLE_CROP', () => {
 
 		const settled = cropperReducer( afterDrag, { type: 'SETTLE_CROP' } );
 
-		expect( settled.zoom ).toBe( MAX_ZOOM );
+		expect( settled.zoom ).toBeGreaterThan( MAX_ZOOM );
+		expect( settled.cropRect ).toEqual( {
+			x: 0,
+			y: 0,
+			width: 1,
+			height: 1,
+		} );
 
+		const regionBefore = getCropWorldRegion( afterDrag, IMAGE, CONTAINER );
 		const regionAfter = getCropWorldRegion( settled, IMAGE, CONTAINER );
-		expect( regionAfter.minX ).toBeGreaterThanOrEqual( -0.001 );
-		expect( regionAfter.minY ).toBeGreaterThanOrEqual( -0.001 );
-		expect( regionAfter.maxX ).toBeLessThanOrEqual( 1.001 );
-		expect( regionAfter.maxY ).toBeLessThanOrEqual( 1.001 );
+		expect( regionAfter.minX ).toBeCloseTo( regionBefore.minX, 5 );
+		expect( regionAfter.minY ).toBeCloseTo( regionBefore.minY, 5 );
+		expect( regionAfter.maxX ).toBeCloseTo( regionBefore.maxX, 5 );
+		expect( regionAfter.maxY ).toBeCloseTo( regionBefore.maxY, 5 );
+	} );
+} );
+
+describe( 'cropperReducer — SET_ZOOM', () => {
+	it( 'does not snap preservation zoom above MAX_ZOOM back to MAX_ZOOM', () => {
+		const state = makeState( { zoom: MAX_ZOOM + 5 } );
+
+		const zoomed = cropperReducer( state, {
+			type: 'SET_ZOOM',
+			payload: MAX_ZOOM + 4,
+		} );
+
+		expect( zoomed.zoom ).toBe( MAX_ZOOM + 4 );
+	} );
+
+	it( 'does not increase user-requested zoom beyond an existing preservation zoom', () => {
+		const state = makeState( { zoom: MAX_ZOOM + 5 } );
+
+		const zoomed = cropperReducer( state, {
+			type: 'SET_ZOOM',
+			payload: MAX_ZOOM + 6,
+		} );
+
+		expect( zoomed.zoom ).toBe( MAX_ZOOM + 5 );
+	} );
+
+	it( 'caps user-requested zoom before the selected source region becomes too small', () => {
+		const state = makeState( {
+			cropRect: { x: 0.46, y: 0.46, width: 0.08, height: 0.08 },
+		} );
+
+		const zoomed = cropperReducer( state, {
+			type: 'SET_ZOOM',
+			payload: MAX_ZOOM,
+		} );
+
+		expect( zoomed.zoom ).toBeCloseTo(
+			( 0.08 * IMAGE.height ) / MIN_CROP_SOURCE_SIZE
+		);
+	} );
+} );
+
+describe( 'cropperReducer — SET_CROP_RECT', () => {
+	it( 'expands direct crop changes before they select less than the source-pixel minimum', () => {
+		const state = makeState( { zoom: 10 } );
+
+		const cropped = cropperReducer( state, {
+			type: 'SET_CROP_RECT',
+			payload: { x: 0.495, y: 0.495, width: 0.01, height: 0.01 },
+		} );
+
+		expect(
+			( cropped.cropRect.width * IMAGE.width ) / cropped.zoom
+		).toBeGreaterThanOrEqual( MIN_CROP_SOURCE_SIZE - 1e-6 );
+		expect(
+			( cropped.cropRect.height * IMAGE.height ) / cropped.zoom
+		).toBeGreaterThanOrEqual( MIN_CROP_SOURCE_SIZE - 1e-6 );
 	} );
 } );
 

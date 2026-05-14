@@ -95,6 +95,7 @@ type RectangleStencilProps = StencilProps;
  * @param props.cropRect          The crop rectangle in normalized coordinates.
  * @param props.containerSize     The container element dimensions in pixels.
  * @param props.imageSize         The rendered image dimensions in pixels.
+ * @param props.minCropSize       Minimum crop rect dimensions in normalized coordinates.
  * @param props.onCropChange      Callback fired when the crop rect changes.
  * @param props.onResizeStart     Callback fired when a resize drag starts.
  * @param props.onResizeEnd       Callback fired when a resize drag ends (mouseup).
@@ -109,6 +110,7 @@ export function RectangleStencil( {
 	cropRect,
 	containerSize,
 	imageSize,
+	minCropSize,
 	onCropChange,
 	onResizeStart,
 	onResizeEnd,
@@ -308,8 +310,15 @@ export function RectangleStencil( {
 			clientX: number,
 			clientY: number
 		): NormalizedRect =>
-			computeFreeResizeRect( drag, clientX, clientY, imageSize, bounds ),
-		[ imageSize, bounds ]
+			computeFreeResizeRect(
+				drag,
+				clientX,
+				clientY,
+				imageSize,
+				bounds,
+				minCropSize
+			),
+		[ imageSize, bounds, minCropSize ]
 	);
 
 	/**
@@ -328,9 +337,10 @@ export function RectangleStencil( {
 				clientY,
 				imageSize,
 				bounds,
-				normalizedRatio
+				normalizedRatio,
+				minCropSize
 			),
-		[ imageSize, bounds, normalizedRatio ]
+		[ imageSize, bounds, normalizedRatio, minCropSize ]
 	);
 
 	/**
@@ -348,9 +358,10 @@ export function RectangleStencil( {
 				clientX,
 				clientY,
 				imageSize,
-				bounds
+				bounds,
+				minCropSize
 			),
-		[ imageSize, bounds ]
+		[ imageSize, bounds, minCropSize ]
 	);
 
 	latestHandlersRef.current = {

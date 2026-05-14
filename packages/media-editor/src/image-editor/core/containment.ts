@@ -108,6 +108,20 @@ export function getMinZoom( state: CropperState ): number {
 }
 
 /**
+ * Resolves the effective maximum zoom for the current state — the configured
+ * cap, lifted to include any existing preservation zoom that SETTLE_CROP
+ * pushed above it. Keeps controls (slider, wheel, pinch) able to step down
+ * from a preservation zoom instead of snapping back to the normal cap.
+ *
+ * @param state    The current cropper state.
+ * @param override Optional caller cap (defaults to `MAX_ZOOM`).
+ * @return The maximum zoom factor.
+ */
+export function getMaxZoom( state: CropperState, override?: number ): number {
+	return Math.max( override ?? MAX_ZOOM, state.zoom );
+}
+
+/**
  * Compute the crop handle bounds in normalized visual space — the
  * axis-aligned bounding box (AABB) of the actual image footprint at the
  * current pan/zoom/rotation.
@@ -310,7 +324,7 @@ export function restrictPanZoom(
 		ABSOLUTE_MIN_ZOOM,
 		getMinZoomForCover( state.rotation, aspectRatio, cropRect )
 	);
-	const zoom = Math.min( MAX_ZOOM, Math.max( state.zoom, minZoom ) );
+	const zoom = Math.max( state.zoom, minZoom );
 
 	// Step 2: build camera with candidate pan and corrected zoom.
 	const candidateState = { ...state, zoom };

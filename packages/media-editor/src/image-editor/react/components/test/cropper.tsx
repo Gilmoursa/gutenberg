@@ -15,6 +15,7 @@ import {
 import { Cropper } from '../cropper';
 import type { UseCropperStateReturn } from '../../hooks/use-cropper-state';
 import { DEFAULT_STATE } from '../../../core/constants';
+import { MIN_CROP_SOURCE_SIZE } from '../../../core/stencil-math';
 
 const GRID_TEST_ID = 'cropper-grid';
 const GRID_INTERACTIVE_CLASS =
@@ -386,6 +387,49 @@ describe( 'Cropper', () => {
 		expect( stage ).toHaveStyle( 'transform: translate(-6px, 0px)' );
 
 		jest.useRealTimers();
+	} );
+
+	it( 'prevents resize handles from selecting less than the source-pixel minimum', async () => {
+		const controller = createController();
+		controller.state = { ...controller.state, zoom: 10 };
+
+		render(
+			<Cropper
+				src="test.jpg"
+				controller={ controller }
+				showDimming={ false }
+				freeformCrop
+			/>
+		);
+
+		const eHandle = await screen.findByRole( 'button', {
+			name: 'Resize right edge',
+		} );
+
+		fireEvent.pointerDown( eHandle, {
+			button: 0,
+			clientX: 600,
+			clientY: 200,
+			pointerId: 1,
+		} );
+		fireEvent.pointerMove( eHandle, {
+			clientX: -1000,
+			clientY: 200,
+			pointerId: 1,
+		} );
+
+		await waitFor( () =>
+			expect( controller.setCropRect ).toHaveBeenCalledWith(
+				expect.objectContaining( {
+					width: expect.closeTo(
+						( MIN_CROP_SOURCE_SIZE / 600 ) * controller.state.zoom,
+						5
+					),
+				} )
+			)
+		);
+
+		fireEvent.pointerUp( eHandle, { pointerId: 1 } );
 	} );
 
 	it( 'ignores wheel zoom while a crop resize is active', async () => {

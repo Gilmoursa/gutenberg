@@ -16,10 +16,9 @@ import { useCropper } from '../../image-editor';
 import { useCropGestureHandlers } from '../../hooks/use-crop-gesture-handlers';
 import {
 	DEFAULT_ASPECT_RATIOS,
-	MAX_ZOOM,
 	ORIGINAL_ASPECT_RATIO,
 } from '../../image-editor/core/constants';
-import { getMinZoom } from '../../image-editor/core/containment';
+import { getZoomBounds } from '../../image-editor/core/crop-limits';
 import type { AspectRatioPreset } from '../../image-editor/core/constants';
 
 export interface MediaEditorCropPanelProps {
@@ -91,7 +90,7 @@ export default function MediaEditorCropPanel( {
 }: MediaEditorCropPanelProps ) {
 	const { state, setZoom } = useCropper();
 	const zoomGestureHandlers = useCropGestureHandlers();
-	const minZoom = getMinZoom( state );
+	const { minZoom, maxZoom } = getZoomBounds( state );
 	const aspectRatioOptions = [
 		...DEFAULT_ASPECT_RATIOS.filter( ( preset ) => preset.value <= 0 ),
 		...( aspectRatioPresets ??
@@ -133,7 +132,7 @@ export default function MediaEditorCropPanel( {
 					__nextHasNoMarginBottom
 					label={ __( 'Zoom' ) }
 					min={ minZoom }
-					max={ MAX_ZOOM }
+					max={ maxZoom }
 					step={ 0.1 }
 					value={ state.zoom }
 					onChange={ ( value ) => {

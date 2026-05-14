@@ -12,6 +12,7 @@ import {
 	MIN_ZOOM,
 	MAX_ZOOM,
 } from '../constants';
+import { MIN_CROP_SOURCE_SIZE } from '../stencil-math';
 
 // The test environment is Node (not jsdom), so DOM globals like HTMLElement
 // and Element are not available. Provide minimal stubs so that `instanceof`
@@ -433,6 +434,48 @@ describe( 'InteractionController', () => {
 			const setZoomCall = actionMocks.setZoom.mock.calls[ 0 ];
 			// 9 + 1.25 = 10.25, clamped to MAX_ZOOM (10).
 			expect( setZoomCall![ 0 ] ).toBe( MAX_ZOOM );
+		} );
+
+		it( 'does not snap an existing preservation zoom down to MAX_ZOOM on positive wheel', () => {
+			const state = makeState( { zoom: MAX_ZOOM + 5 } );
+			const { controller } = createController( state );
+
+			controller.handleWheel(
+				createWheelEvent( { deltaY: -500, currentTarget: null } )
+			);
+
+			expect( actionMocks.setZoom ).not.toHaveBeenCalled();
+			expect( actionMocks.setZoomAtPoint ).not.toHaveBeenCalled();
+		} );
+
+		it( 'allows wheel zooming down gradually from a preservation zoom above MAX_ZOOM', () => {
+			const state = makeState( { zoom: MAX_ZOOM + 5 } );
+			const { controller } = createController( state );
+
+			controller.handleWheel(
+				createWheelEvent( { deltaY: 100, currentTarget: null } )
+			);
+
+			const setZoomCall = actionMocks.setZoom.mock.calls[ 0 ];
+			expect( setZoomCall![ 0 ] ).toBeCloseTo(
+				MAX_ZOOM + 5 - 100 * DEFAULT_WHEEL_ZOOM_SPEED
+			);
+		} );
+
+		it( 'caps wheel zoom before the selected source region becomes too small', () => {
+			const state = makeState( {
+				cropRect: { x: 0.46, y: 0.46, width: 0.08, height: 0.08 },
+			} );
+			const { controller } = createController( state );
+
+			controller.handleWheel(
+				createWheelEvent( { deltaY: -1000, currentTarget: null } )
+			);
+
+			const setZoomCall = actionMocks.setZoom.mock.calls[ 0 ];
+			expect( setZoomCall![ 0 ] ).toBeCloseTo(
+				( 0.08 * 600 ) / MIN_CROP_SOURCE_SIZE
+			);
 		} );
 
 		it( 'clamps to minZoom on large negative wheel', () => {

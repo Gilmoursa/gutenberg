@@ -31,6 +31,7 @@ import type {
 import type { UseCropperStateReturn } from '../hooks/use-cropper-state';
 import { getImageFit } from '../../core/camera';
 import { getImageCropBounds, getMinZoom } from '../../core/containment';
+import { getMinCropSizeForSource } from '../../core/crop-limits';
 import { useInteraction } from '../hooks/use-interaction';
 import { useTransformStyle } from '../hooks/use-transform-style';
 import { useAriaAnnouncer } from '../hooks/use-aria-announcer';
@@ -92,7 +93,7 @@ export interface CropperProps {
 	showDimming?: boolean;
 	/** Minimum zoom level override. Defaults to the coverage-aware minimum. */
 	minZoom?: number;
-	/** Maximum zoom level. */
+	/** Maximum user-requested zoom level. */
 	maxZoom?: number;
 	/** Fixed aspect ratio (width / height) in pixel space for the crop area. */
 	aspectRatio?: number;
@@ -143,7 +144,7 @@ export interface CropperProps {
  * @param root0.isPlacementActive Keep grid visible during external placement activity.
  * @param root0.showDimming       Show dimming overlay outside crop.
  * @param root0.minZoom           Minimum zoom level override.
- * @param root0.maxZoom           Maximum zoom level.
+ * @param root0.maxZoom           Maximum user-requested zoom level.
  * @param root0.aspectRatio       Fixed aspect ratio (width/height).
  * @param root0.freeformCrop      Enable resize handles.
  * @param root0.focusOnMount      Focus the crop area on mount.
@@ -271,6 +272,10 @@ function CropperInner(
 			),
 		[ canvasSize, naturalWidth, naturalHeight, state.rotation ]
 	);
+	const minCropSize = useMemo(
+		() => getMinCropSizeForSource( state ),
+		[ state ]
+	);
 
 	// In fixed-crop mode, auto-size the crop rect only when a fixed aspect
 	// ratio is selected. With "Free" selected, turning freeform handles off
@@ -337,6 +342,8 @@ function CropperInner(
 	const isSettlingRef = useRef( false );
 
 	// Use the interaction hook for mouse, touch, and keyboard events.
+	// `maxZoom` is passed through unmodified; the controller folds in any
+	// preservation zoom above it and the source-pixel-floor cap.
 	const {
 		handlers,
 		onWheelNative,
@@ -685,6 +692,7 @@ function CropperInner(
 						cropRect={ state.cropRect }
 						containerSize={ canvasSize }
 						imageSize={ visualSize }
+						minCropSize={ minCropSize }
 						onCropChange={ handleCropChange }
 						onResizeStart={ handleResizeStart }
 						onResizeEnd={ handleResizeEnd }

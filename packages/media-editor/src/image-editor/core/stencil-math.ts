@@ -6,6 +6,9 @@ import type { NormalizedRect, Size } from './types';
 /** Minimum crop rect dimension in normalized space (5% of visual area). */
 export const MIN_CROP_SIZE = 0.05;
 
+/** Minimum selected source-image dimension in pixels. */
+export const MIN_CROP_SOURCE_SIZE = 32;
+
 /**
  * Handle position identifiers for the 8 resize handles.
  */
@@ -34,17 +37,23 @@ export interface ResizeDragState {
 	startRect: NormalizedRect;
 }
 
+const DEFAULT_MIN_CROP_SIZE: Size = {
+	width: MIN_CROP_SIZE,
+	height: MIN_CROP_SIZE,
+};
+
 /**
  * Compute the new crop rect for a free (no aspect ratio) resize.
  *
  * Each edge moves independently based on the handle being dragged.
  * Edges are clamped to the provided bounds and maintain a minimum size.
  *
- * @param drag      The current drag state.
- * @param clientX   Current mouse/touch X position in pixels.
- * @param clientY   Current mouse/touch Y position in pixels.
- * @param imageSize The rendered image dimensions in pixels.
- * @param bounds    The allowed crop area bounds.
+ * @param drag        The current drag state.
+ * @param clientX     Current mouse/touch X position in pixels.
+ * @param clientY     Current mouse/touch Y position in pixels.
+ * @param imageSize   The rendered image dimensions in pixels.
+ * @param bounds      The allowed crop area bounds.
+ * @param minCropSize The minimum crop dimensions in normalized coordinates.
  * @return The new crop rect in normalized coordinates.
  */
 export function computeFreeResizeRect(
@@ -52,7 +61,8 @@ export function computeFreeResizeRect(
 	clientX: number,
 	clientY: number,
 	imageSize: Size,
-	bounds: CropBounds
+	bounds: CropBounds,
+	minCropSize: Size = DEFAULT_MIN_CROP_SIZE
 ): NormalizedRect {
 	const dx =
 		imageSize.width > 0 ? ( clientX - drag.startX ) / imageSize.width : 0;
@@ -70,24 +80,24 @@ export function computeFreeResizeRect(
 	if ( handle === 'n' || handle === 'nw' || handle === 'ne' ) {
 		edgeTop = Math.max(
 			bounds.minY,
-			Math.min( s.y + dy, edgeBottom - MIN_CROP_SIZE )
+			Math.min( s.y + dy, edgeBottom - minCropSize.height )
 		);
 	}
 	if ( handle === 's' || handle === 'sw' || handle === 'se' ) {
 		edgeBottom = Math.max(
-			edgeTop + MIN_CROP_SIZE,
+			edgeTop + minCropSize.height,
 			Math.min( s.y + s.height + dy, bounds.maxY )
 		);
 	}
 	if ( handle === 'w' || handle === 'nw' || handle === 'sw' ) {
 		edgeLeft = Math.max(
 			bounds.minX,
-			Math.min( s.x + dx, edgeRight - MIN_CROP_SIZE )
+			Math.min( s.x + dx, edgeRight - minCropSize.width )
 		);
 	}
 	if ( handle === 'e' || handle === 'ne' || handle === 'se' ) {
 		edgeRight = Math.max(
-			edgeLeft + MIN_CROP_SIZE,
+			edgeLeft + minCropSize.width,
 			Math.min( s.x + s.width + dx, bounds.maxX )
 		);
 	}
@@ -113,6 +123,7 @@ export function computeFreeResizeRect(
  * @param imageSize       The rendered image dimensions in pixels.
  * @param bounds          The allowed crop area bounds.
  * @param normalizedRatio The locked aspect ratio (width / height in normalized space).
+ * @param minCropSize     The minimum crop dimensions in normalized coordinates.
  * @return The new crop rect in normalized coordinates.
  */
 export function computeLockedResizeRect(
@@ -121,7 +132,8 @@ export function computeLockedResizeRect(
 	clientY: number,
 	imageSize: Size,
 	bounds: CropBounds,
-	normalizedRatio: number
+	normalizedRatio: number,
+	minCropSize: Size = DEFAULT_MIN_CROP_SIZE
 ): NormalizedRect {
 	// The math below divides by `normalizedRatio` and `imageSize`, so
 	// bail out with the start rect when any of them is zero. This can
@@ -160,8 +172,8 @@ export function computeLockedResizeRect(
 	let distH = ( draggedY - anchorY ) * dirY;
 
 	// Enforce minimum size.
-	distW = Math.max( distW, MIN_CROP_SIZE );
-	distH = Math.max( distH, MIN_CROP_SIZE );
+	distW = Math.max( distW, minCropSize.width );
+	distH = Math.max( distH, minCropSize.height );
 
 	// Determine which axis "drives" — whichever the user moved more
 	// (in pixel space) determines the size, the other follows. The
@@ -195,8 +207,8 @@ export function computeLockedResizeRect(
 	}
 
 	// Enforce minimum after clamping.
-	distW = Math.max( distW, MIN_CROP_SIZE );
-	distH = Math.max( distH, MIN_CROP_SIZE );
+	distW = Math.max( distW, minCropSize.width );
+	distH = Math.max( distH, minCropSize.height );
 
 	// Compute the final rect position from the anchor.
 	const newX = dirX > 0 ? anchorX : anchorX - distW;
@@ -214,11 +226,12 @@ export function computeLockedResizeRect(
  * axis symmetrically around the rect's center to preserve the ratio,
  * clamping symmetrically so the rect stays within bounds.
  *
- * @param drag      The current drag state.
- * @param clientX   Current mouse/touch X position in pixels.
- * @param clientY   Current mouse/touch Y position in pixels.
- * @param imageSize The rendered image dimensions in pixels.
- * @param bounds    The allowed crop area bounds.
+ * @param drag        The current drag state.
+ * @param clientX     Current mouse/touch X position in pixels.
+ * @param clientY     Current mouse/touch Y position in pixels.
+ * @param imageSize   The rendered image dimensions in pixels.
+ * @param bounds      The allowed crop area bounds.
+ * @param minCropSize The minimum crop dimensions in normalized coordinates.
  * @return The new crop rect in normalized coordinates.
  */
 export function computeShiftLockedResizeRect(
@@ -226,7 +239,8 @@ export function computeShiftLockedResizeRect(
 	clientX: number,
 	clientY: number,
 	imageSize: Size,
-	bounds: CropBounds
+	bounds: CropBounds,
+	minCropSize: Size = DEFAULT_MIN_CROP_SIZE
 ): NormalizedRect {
 	const s = drag.startRect;
 	const pixelW = s.width * imageSize.width;
@@ -237,7 +251,8 @@ export function computeShiftLockedResizeRect(
 			clientX,
 			clientY,
 			imageSize,
-			bounds
+			bounds,
+			minCropSize
 		);
 	}
 	const normalizedRatio = s.width / s.height;
@@ -255,7 +270,8 @@ export function computeShiftLockedResizeRect(
 			clientY,
 			imageSize,
 			bounds,
-			normalizedRatio
+			normalizedRatio,
+			minCropSize
 		);
 	}
 
@@ -266,7 +282,8 @@ export function computeShiftLockedResizeRect(
 		clientX,
 		clientY,
 		imageSize,
-		bounds
+		bounds,
+		minCropSize
 	);
 
 	if ( handle === 'n' || handle === 's' ) {
@@ -287,8 +304,8 @@ export function computeShiftLockedResizeRect(
 		// effective minimum height has to satisfy MIN_CROP_SIZE on
 		// both axes simultaneously.
 		const minHeight = Math.max(
-			MIN_CROP_SIZE,
-			MIN_CROP_SIZE / normalizedRatio
+			minCropSize.height,
+			minCropSize.width / normalizedRatio
 		);
 		if ( newHeight < minHeight ) {
 			newHeight = minHeight;
@@ -315,7 +332,10 @@ export function computeShiftLockedResizeRect(
 		newHeight = maxHeight;
 		newWidth = newHeight * normalizedRatio;
 	}
-	const minWidth = Math.max( MIN_CROP_SIZE, MIN_CROP_SIZE * normalizedRatio );
+	const minWidth = Math.max(
+		minCropSize.width,
+		minCropSize.height * normalizedRatio
+	);
 	if ( newWidth < minWidth ) {
 		newWidth = minWidth;
 		newHeight = newWidth / normalizedRatio;

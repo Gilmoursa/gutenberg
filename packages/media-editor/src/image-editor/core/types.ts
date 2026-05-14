@@ -116,7 +116,7 @@ export type CropperAction =
 	| { type: 'SET_IMAGE'; payload: CropperState[ 'image' ] }
 	/** Sets the image pan offset. (Crop rectangle is SET_CROP_RECT.) */
 	| { type: 'SET_PAN'; payload: NormalizedPoint }
-	/** Sets the zoom level, clamped to [1, MAX_ZOOM]. */
+	/** Sets the zoom level, clamped to the valid user-requested range. */
 	| { type: 'SET_ZOOM'; payload: number }
 	/**
 	 * Sets zoom and pan together atomically. Used by focal-point
@@ -169,6 +169,8 @@ export interface StencilProps {
 	containerSize: Size;
 	/** The rendered image dimensions in pixels within the container. */
 	imageSize: Size;
+	/** Minimum crop rectangle dimensions in normalized coordinates. */
+	minCropSize?: Size;
 	/** Callback when the crop rectangle changes (during drag). */
 	onCropChange: ( rect: NormalizedRect ) => void;
 	/** Callback when a resize drag starts (pointerdown on handle). */

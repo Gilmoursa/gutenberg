@@ -2,6 +2,7 @@
  * Internal dependencies
  */
 import {
+	computeFreeResizeRect,
 	computeLockedResizeRect,
 	computeShiftLockedResizeRect,
 	type CropBounds,
@@ -317,5 +318,50 @@ describe( 'computeShiftLockedResizeRect', () => {
 				( rect.width * IMAGE.width ) / ( rect.height * IMAGE.height );
 			expect( newPixelRatio ).toBeCloseTo( startPixelRatio, 5 );
 		} );
+	} );
+} );
+
+describe( 'minimum crop size', () => {
+	it( 'uses custom per-axis minimums for free resize', () => {
+		const drag: ResizeDragState = {
+			handle: 'se',
+			startX: 0,
+			startY: 0,
+			startRect: { x: 0, y: 0, width: 0.8, height: 0.8 },
+		};
+
+		const rect = computeFreeResizeRect(
+			drag,
+			-1000,
+			-1000,
+			IMAGE,
+			FULL_BOUNDS,
+			{ width: 0.2, height: 0.3 }
+		);
+
+		expect( rect.width ).toBeCloseTo( 0.2 );
+		expect( rect.height ).toBeCloseTo( 0.3 );
+	} );
+
+	it( 'uses custom per-axis minimums for locked-ratio resize', () => {
+		const drag: ResizeDragState = {
+			handle: 'se',
+			startX: 0,
+			startY: 0,
+			startRect: { x: 0, y: 0, width: 0.8, height: 0.8 },
+		};
+
+		const rect = computeLockedResizeRect(
+			drag,
+			-1000,
+			-1000,
+			IMAGE,
+			FULL_BOUNDS,
+			1,
+			{ width: 0.2, height: 0.3 }
+		);
+
+		expect( rect.width ).toBeGreaterThanOrEqual( 0.2 );
+		expect( rect.height ).toBeGreaterThanOrEqual( 0.3 );
 	} );
 } );

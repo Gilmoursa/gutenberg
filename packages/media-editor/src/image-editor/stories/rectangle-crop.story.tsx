@@ -31,12 +31,12 @@ import {
 import { Cropper } from '../react/components/cropper';
 import { useCropperState } from '../react/hooks/use-cropper-state';
 import {
-	MAX_ZOOM,
 	MAX_ROTATION_OFFSET,
 	DEFAULT_ASPECT_RATIOS,
 	ORIGINAL_ASPECT_RATIO,
 } from '../core/constants';
-import { getMinZoom, restrictPanZoom } from '../core/containment';
+import { restrictPanZoom } from '../core/containment';
+import { getZoomBounds } from '../core/crop-limits';
 import {
 	loadImage,
 	renderToCanvas,
@@ -177,6 +177,7 @@ const WithControlsComponent = () => {
 		reset,
 		isDirty,
 	} = controller;
+	const zoomBounds = getZoomBounds( state );
 
 	const [ aspectRatioValue, setAspectRatioValue ] = useState( '0' );
 	const [ freeformCrop, setFreeformCrop ] = useState( false );
@@ -466,8 +467,8 @@ const WithControlsComponent = () => {
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
 						label="Zoom"
-						min={ getMinZoom( state ) }
-						max={ MAX_ZOOM }
+						min={ zoomBounds.minZoom }
+						max={ zoomBounds.maxZoom }
 						step={ 0.1 }
 						value={ state.zoom }
 						onChange={ handleZoomChange }
@@ -554,6 +555,7 @@ const DebugComponent = () => {
 		reset,
 		isDirty,
 	} = controller;
+	const zoomBounds = getZoomBounds( state );
 
 	const [ freeformCrop, setFreeformCrop ] = useState( false );
 	const [ exportFormat, setExportFormat ] =
@@ -886,8 +888,8 @@ const DebugComponent = () => {
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
 						label="Zoom"
-						min={ getMinZoom( state ) }
-						max={ MAX_ZOOM }
+						min={ zoomBounds.minZoom }
+						max={ zoomBounds.maxZoom }
 						step={ 0.1 }
 						value={ state.zoom }
 						onChange={ handleZoomChange }

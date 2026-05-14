@@ -7,9 +7,9 @@ import {
 	DEFAULT_WHEEL_ZOOM_SPEED,
 	KEYBOARD_SHIFT_STEP_MULTIPLIER,
 	MIN_ZOOM,
-	MAX_ZOOM,
 } from './constants';
 import { restrictPanZoom } from './containment';
+import { getZoomBounds } from './crop-limits';
 
 /** Time window for detecting a double-tap gesture (ms). */
 const DOUBLE_TAP_TIME = 300;
@@ -90,7 +90,10 @@ export interface InteractionControllerOptions {
 	getImageSize: () => Size | undefined;
 	/** Minimum zoom level. Defaults to MIN_ZOOM. Read lazily. */
 	minZoom?: number;
-	/** Maximum zoom level. Defaults to MAX_ZOOM. Read lazily. */
+	/**
+	 * Maximum user-requested zoom level. Defaults to MAX_ZOOM, but an
+	 * existing valid preservation zoom above that remains reachable.
+	 */
 	maxZoom?: number;
 	/** Zoom speed multiplier for wheel events. Defaults to 0.0025. Read lazily. */
 	zoomSpeed?: number;
@@ -204,9 +207,16 @@ export class InteractionController {
 		return this.options.minZoom ?? MIN_ZOOM;
 	}
 
-	/** Read maxZoom lazily so option changes take effect immediately. */
+	/**
+	 * Read maxZoom lazily so option changes take effect immediately.
+	 * If settling needed a zoom above the normal max to preserve the selected
+	 * image region, keep that current value reachable so controls can step
+	 * down gradually. The shared bounds helper still applies the source-pixel
+	 * floor cap.
+	 */
 	private get maxZoom(): number {
-		return this.options.maxZoom ?? MAX_ZOOM;
+		const state = this.options.getState();
+		return getZoomBounds( state, this.options.maxZoom ).maxZoom;
 	}
 
 	/** Read zoomSpeed lazily so option changes take effect immediately. */

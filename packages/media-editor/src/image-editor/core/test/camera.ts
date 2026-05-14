@@ -162,10 +162,10 @@ describe( 'restrictPanZoom', () => {
 		const result = restrictPanZoom( state, IMAGE, state.cropRect );
 		expect( result.zoom ).toBeGreaterThanOrEqual( 1 );
 	} );
-	it( 'caps zoom at MAX_ZOOM', () => {
+	it( 'preserves containment zoom above MAX_ZOOM', () => {
 		const state = makeState( { zoom: MAX_ZOOM * 2 } );
 		const result = restrictPanZoom( state, IMAGE, state.cropRect );
-		expect( result.zoom ).toBe( MAX_ZOOM );
+		expect( result.zoom ).toBe( MAX_ZOOM * 2 );
 	} );
 	it( 'allows zoom below 1 when a fine-rotated portrait crop remains covered', () => {
 		const cropRect = { x: 0.46, y: 0, width: 0.08, height: 1 };

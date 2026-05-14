@@ -9,9 +9,12 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import MediaEditorCropPanel from '..';
 import type { MediaEditorCropPanelProps } from '..';
 import { CropperProvider } from '../../../image-editor';
+import { MAX_ZOOM } from '../../../image-editor/core/constants';
+import type { CropperState } from '../../../image-editor/core/types';
 
 function setupCropPanel(
-	overrides: Partial< MediaEditorCropPanelProps > = {}
+	overrides: Partial< MediaEditorCropPanelProps > = {},
+	initialState: Partial< CropperState > = {}
 ) {
 	const props: MediaEditorCropPanelProps = {
 		aspectRatioValue: '1',
@@ -22,7 +25,7 @@ function setupCropPanel(
 	};
 
 	render(
-		<CropperProvider>
+		<CropperProvider initialState={ initialState }>
 			<MediaEditorCropPanel { ...props } />
 		</CropperProvider>
 	);
@@ -105,5 +108,23 @@ describe( 'MediaEditorCropPanel', () => {
 
 		expect( controls.onAspectRatioChange ).toHaveBeenCalledWith( '1' );
 		expect( controls.onFreeformChange ).not.toHaveBeenCalled();
+	} );
+
+	it( 'extends the zoom control max to the current preservation zoom', () => {
+		setupCropPanel(
+			{},
+			{
+				image: {
+					src: 'test.jpg',
+					naturalWidth: 1000,
+					naturalHeight: 600,
+				},
+				zoom: MAX_ZOOM + 5,
+			}
+		);
+
+		expect(
+			screen.getByRole( 'slider', { name: 'Zoom' } )
+		).toHaveAttribute( 'max', String( MAX_ZOOM + 5 ) );
 	} );
 } );

@@ -38,7 +38,7 @@ export interface UseInteractionReturn {
 export interface UseInteractionOptions {
 	/** Minimum zoom level. Defaults to MIN_ZOOM. */
 	minZoom?: number;
-	/** Maximum zoom level. Defaults to MAX_ZOOM. */
+	/** Maximum user-requested zoom level. Defaults to MAX_ZOOM. */
 	maxZoom?: number;
 	/** Zoom speed multiplier for wheel events. Defaults to 0.0025. */
 	zoomSpeed?: number;

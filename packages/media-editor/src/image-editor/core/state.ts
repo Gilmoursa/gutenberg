@@ -10,6 +10,11 @@ import {
 } from './constants';
 import { normalizeRotation, degreesToRadians } from './math/rotation';
 import { restrictPanZoom, restrictCropRect } from './containment';
+import {
+	getMaxZoomForSourceCrop,
+	getZoomBounds,
+	restrictCropRectToSourceMinimum,
+} from './crop-limits';
 
 /** Small tolerance for cropper floating-point comparisons. */
 const STATE_EPSILON = 1e-6;
@@ -18,14 +23,58 @@ function nearlyEqual( a: number, b: number ): boolean {
 	return Math.abs( a - b ) < STATE_EPSILON;
 }
 
+function pointsNearlyEqual(
+	a: CropperState[ 'pan' ],
+	b: CropperState[ 'pan' ]
+): boolean {
+	return nearlyEqual( a.x, b.x ) && nearlyEqual( a.y, b.y );
+}
+
+function rectsNearlyEqual(
+	a: CropperState[ 'cropRect' ],
+	b: CropperState[ 'cropRect' ]
+): boolean {
+	return (
+		nearlyEqual( a.x, b.x ) &&
+		nearlyEqual( a.y, b.y ) &&
+		nearlyEqual( a.width, b.width ) &&
+		nearlyEqual( a.height, b.height )
+	);
+}
+
 function clampRequestedZoom( state: CropperState, zoom: number ): number {
 	// With an image, enforceContainment raises zoom to the coverage-aware
 	// floor below. Without an image, no enforcement runs, so MIN_ZOOM stays
 	// the conservative resting default.
 	if ( state.image ) {
-		return Math.min( MAX_ZOOM, Math.max( ABSOLUTE_MIN_ZOOM, zoom ) );
+		const { maxZoom } = getZoomBounds( state );
+		return Math.min( maxZoom, Math.max( ABSOLUTE_MIN_ZOOM, zoom ) );
 	}
 	return Math.min( MAX_ZOOM, Math.max( MIN_ZOOM, zoom ) );
+}
+
+function restrictSourceSelection(
+	state: CropperState,
+	cropRect: CropperState[ 'cropRect' ],
+	zoom: number
+): { cropRect: CropperState[ 'cropRect' ]; zoom: number } {
+	const safeZoom = Math.max( ABSOLUTE_MIN_ZOOM, zoom );
+	const sourceState = { ...state, cropRect, zoom: safeZoom };
+	const sourceCropRect = restrictCropRectToSourceMinimum(
+		sourceState,
+		cropRect
+	);
+	const maxSourceZoom = Math.max(
+		ABSOLUTE_MIN_ZOOM,
+		getMaxZoomForSourceCrop( {
+			...sourceState,
+			cropRect: sourceCropRect,
+		} )
+	);
+	return {
+		cropRect: sourceCropRect,
+		zoom: Math.min( safeZoom, maxSourceZoom ),
+	};
 }
 
 /**
@@ -79,8 +128,9 @@ function operationToAction(
 
 /**
  * Enforces containment: restricts the crop rect to fit within the
- * rotated image, computes minimum zoom, clamps zoom, and restricts
- * the pan position so the image always covers the crop area.
+ * rotated image, keeps the selected source region above the pixel
+ * floor, computes minimum zoom, clamps zoom, and restricts the pan
+ * position so the image always covers the crop area.
  * Called after every relevant state transition.
  *
  * @param state The state to enforce containment on.
@@ -95,34 +145,42 @@ export function enforceContainment( state: CropperState ): CropperState {
 		height: state.image.naturalHeight,
 	};
 	const imageAspectRatio = imageSize.width / imageSize.height;
+	let cropRect = state.cropRect;
+	let zoom = state.zoom;
+	let pan = state.pan;
 
-	// 1. First bump zoom so the image can cover the crop rect as-is.
-	//    This ensures that explicit crop rect changes (e.g., fixed-crop
-	//    mode during rotation) get zoom accommodation, not crop shrinkage.
-	const { pan: panAfterZoom, zoom } = restrictPanZoom(
-		state,
-		imageSize,
-		state.cropRect
-	);
+	// Source minimum and coverage constraints feed into each other: a larger
+	// crop may need more zoom for coverage, and more zoom may need a larger
+	// crop to keep the source selection above the pixel floor.
+	for ( let i = 0; i < 6; i++ ) {
+		const previousCropRect = cropRect;
+		const previousZoom = zoom;
+		const previousPan = pan;
 
-	// 2. Now restrict the crop rect at the (possibly bumped) zoom.
-	//    This handles cases where the crop rect is still too large
-	//    (e.g., if zoom hit MAX_ZOOM).
-	const cropRect = restrictCropRect(
-		state.cropRect,
-		zoom,
-		state.rotation,
-		imageAspectRatio
-	);
-
-	// 3. If the crop rect was shrunk, re-restrict pan for the new rect.
-	let pan = panAfterZoom;
-	if ( cropRect !== state.cropRect ) {
-		( { pan } = restrictPanZoom(
-			{ ...state, zoom, cropRect },
+		( { cropRect, zoom } = restrictSourceSelection(
+			state,
+			cropRect,
+			zoom
+		) );
+		( { pan, zoom } = restrictPanZoom(
+			{ ...state, pan, zoom, cropRect },
 			imageSize,
 			cropRect
 		) );
+		cropRect = restrictCropRect(
+			cropRect,
+			zoom,
+			state.rotation,
+			imageAspectRatio
+		);
+
+		if (
+			rectsNearlyEqual( cropRect, previousCropRect ) &&
+			nearlyEqual( zoom, previousZoom ) &&
+			pointsNearlyEqual( pan, previousPan )
+		) {
+			break;
+		}
 	}
 
 	if (
