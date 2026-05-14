@@ -565,11 +565,9 @@ export default dedupePlugins( [
 	// Override: CLI/bin/env files — allow console.
 	{
 		files: [
-			'bin/**/*.js',
-			'bin/**/*.mjs',
-			'tools/**/*.js',
-			'tools/**/*.mjs',
-			'tools/**/*.cjs',
+			'**/bin/**/*.?(m)js',
+			'**/scripts/**/*.?(m)js',
+			'tools/**/*.?(m|c)js',
 			'packages/env/**',
 			'packages/theme/bin/**/*.[tj]s?(x)',
 		],
