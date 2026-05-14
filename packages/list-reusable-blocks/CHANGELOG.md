@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Internal
+
+-   Import form: remove `Notice` margin and padding overrides.
+
 ## 5.45.0 (2026-04-29)
 
 ## 5.44.0 (2026-04-15)

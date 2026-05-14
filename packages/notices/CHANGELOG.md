@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Internal
+
+-   `InlineNotices`: Remove package-level `Notice` style overrides; `Notice` from `@wordpress/components` owns layout and chrome.
+
 ## 5.45.0 (2026-04-29)
 
 ## 5.44.0 (2026-04-15)

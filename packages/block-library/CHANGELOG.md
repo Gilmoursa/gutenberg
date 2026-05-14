@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Internal
+
+-   Gallery editor: remove `Notice` positioning overrides that conflicted with the updated `Notice` layout.
+
 ## 9.45.0 (2026-04-29)
 
 ## 9.44.0 (2026-04-15)

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Internal
+
+-   Remove legacy `Notice` overrides in block placeholder notices and media replace flow error UI.
+
 ### Enhancements
 
 -   `BlockManager`: Add stacking context isolation to category list ([#77759](https://github.com/WordPress/gutenberg/pull/77759)).
