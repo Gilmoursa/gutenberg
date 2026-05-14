@@ -229,12 +229,15 @@ function commitBase( next: CropperState ): CropperState {
  *
  * Every state transition that could invalidate the containment invariant
  * (crop, zoom, rotation, cropRect, flip) is followed by enforceContainment
- * to ensure the image always covers the crop area.
+ * to ensure the image always covers the crop area. `SET_TRANSIENT_CROP_RECT`
+ * is the one exception — it writes the rect through unmodified so an active
+ * resize drag isn't fought by source-min/coverage normalization; containment
+ * is restored by the next committed action (typically `SETTLE_CROP`).
  *
- * Committing actions (everything except SET_ROTATION) also call
- * `commitBase` to snapshot the post-containment state as the new
- * base pose. SET_ROTATION derives from that base without mutating
- * it, which prevents accumulated-clamp drift during continuous fine
+ * Committing actions (everything except SET_ROTATION and the transient
+ * write-through) also call `commitBase` to snapshot the post-containment
+ * state as the new base pose. SET_ROTATION derives from that base without
+ * mutating it, which prevents accumulated-clamp drift during continuous fine
  * rotation.
  *
  * @param state  The current cropper state.
@@ -245,8 +248,9 @@ export function cropperReducer(
 	state: CropperState,
 	action: CropperAction
 ): CropperState {
-	// Every action runs through enforceContainment to maintain the invariant:
-	// the image always fully covers the crop area.
+	// Most actions run through enforceContainment to maintain the invariant
+	// that the image always fully covers the crop area. SET_TRANSIENT_CROP_RECT
+	// deliberately bypasses it — see the case below.
 	switch ( action.type ) {
 		case 'SET_IMAGE':
 			return commitBase(
@@ -407,6 +411,18 @@ export function cropperReducer(
 					cropRect: action.payload,
 				} )
 			);
+
+		case 'SET_TRANSIENT_CROP_RECT':
+			// Active resize drags need raw geometry: source-min normalization
+			// would clobber tiny crops mid-drag, and coverage enforcement
+			// would bump zoom to track a handle pulled past the image edge
+			// — fighting the user's "zoom out on release" intent. Skip
+			// `enforceContainment` and `commitBase`; both run on the next
+			// committed action (typically SETTLE_CROP via handleResizeEnd).
+			return {
+				...state,
+				cropRect: action.payload,
+			};
 
 		case 'SETTLE_CROP': {
 			// After a resize drag ends: expand the crop to fill the

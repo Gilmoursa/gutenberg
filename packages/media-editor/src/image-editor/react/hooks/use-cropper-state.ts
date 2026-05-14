@@ -58,8 +58,17 @@ export interface UseCropperStateReturn {
 	toggleFlip: ( direction: 'horizontal' | 'vertical' ) => void;
 	/** Snap rotate 90° preserving the image selection (Google Photos style). */
 	snapRotate90: ( direction: 1 | -1 ) => void;
-	/** Set the crop rectangle in normalized coordinates. */
-	setCropRect: ( rect: NormalizedRect ) => void;
+	/**
+	 * Set the crop rectangle in normalized coordinates.
+	 *
+	 * `transient: true` writes the rect through without containment or base
+	 * commit — for active resize drags only. Callers must follow up with
+	 * `settleCrop()` (or another committed action) to restore the invariants.
+	 */
+	setCropRect: (
+		rect: NormalizedRect,
+		options?: { transient?: boolean }
+	) => void;
 	/**
 	 * Settle the crop rect after a resize drag: expand to fill the
 	 * available visual area while preserving the framed image region.
@@ -365,8 +374,13 @@ export function useCropperState(
 	);
 
 	const setCropRect = useCallback(
-		( rect: NormalizedRect ) => {
-			dispatch( { type: 'SET_CROP_RECT', payload: rect } );
+		( rect: NormalizedRect, options?: { transient?: boolean } ) => {
+			dispatch( {
+				type: options?.transient
+					? 'SET_TRANSIENT_CROP_RECT'
+					: 'SET_CROP_RECT',
+				payload: rect,
+			} );
 		},
 		[ dispatch ]
 	);

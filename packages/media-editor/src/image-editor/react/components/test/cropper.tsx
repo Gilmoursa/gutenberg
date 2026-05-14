@@ -425,7 +425,8 @@ describe( 'Cropper', () => {
 						( MIN_CROP_SOURCE_SIZE / 600 ) * controller.state.zoom,
 						5
 					),
-				} )
+				} ),
+				{ transient: true }
 			)
 		);
 

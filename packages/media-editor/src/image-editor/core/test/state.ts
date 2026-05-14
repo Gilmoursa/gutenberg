@@ -554,6 +554,40 @@ describe( 'cropperReducer — SET_CROP_RECT', () => {
 	} );
 } );
 
+describe( 'cropperReducer — SET_TRANSIENT_CROP_RECT', () => {
+	it( 'does not normalize active resize drags before settle', () => {
+		const state = makeState( { zoom: 10 } );
+		const rect = { x: 0.495, y: 0.495, width: 0.01, height: 0.01 };
+
+		const cropped = cropperReducer( state, {
+			type: 'SET_TRANSIENT_CROP_RECT',
+			payload: rect,
+		} );
+
+		expect( cropped.cropRect ).toEqual( rect );
+		expect( cropped.zoom ).toBe( state.zoom );
+		expect( cropped.pan ).toBe( state.pan );
+	} );
+
+	it( 'allows an oversized transient crop to settle by zooming out', () => {
+		const state = makeState( {
+			rotation: 45,
+			zoom: 2,
+			cropRect: { x: 0.25, y: 0, width: 0.5, height: 1 },
+		} );
+		const resized = cropperReducer( state, {
+			type: 'SET_TRANSIENT_CROP_RECT',
+			payload: { x: 0.25, y: -0.1, width: 0.5, height: 1.2 },
+		} );
+
+		const settled = cropperReducer( resized, { type: 'SETTLE_CROP' } );
+
+		expect( resized.cropRect.height ).toBeGreaterThan( 1 );
+		expect( resized.zoom ).toBe( state.zoom );
+		expect( settled.zoom ).toBeLessThan( resized.zoom );
+	} );
+} );
+
 describe( 'cropperReducer — SET_ZOOM_AT_POINT', () => {
 	it( 'focal-point zoom preserves the focal point position', () => {
 		const state = makeState( { zoom: 1, pan: { x: 0, y: 0 } } );

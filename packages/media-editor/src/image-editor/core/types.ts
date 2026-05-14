@@ -135,6 +135,13 @@ export type CropperAction =
 	| { type: 'SET_FLIP'; payload: Flip }
 	/** Sets the crop rectangle. */
 	| { type: 'SET_CROP_RECT'; payload: NormalizedRect }
+	/**
+	 * Sets the crop rectangle during an active resize drag without running
+	 * containment or committing the base pose. The rect is written through
+	 * unmodified, so callers MUST follow up with a committed action — usually
+	 * `SETTLE_CROP` — to restore the containment invariants on release.
+	 */
+	| { type: 'SET_TRANSIENT_CROP_RECT'; payload: NormalizedRect }
 	/** Settle animation after resize drag, recentering the crop rect. */
 	| { type: 'SETTLE_CROP' }
 	/** Applies a single pipeline transform via the reducer. */

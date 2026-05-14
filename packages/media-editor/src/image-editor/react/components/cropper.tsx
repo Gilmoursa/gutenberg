@@ -438,7 +438,7 @@ function CropperInner(
 
 	const handleCropChange = useCallback(
 		( rect: NormalizedRect ) => {
-			setCropRect( rect );
+			setCropRect( rect, { transient: isResizingRef.current } );
 			// During a resize drag, pan the viewport so the handle stays
 			// visible even when the crop extends beyond the canvas edge.
 			if (
