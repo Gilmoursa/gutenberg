@@ -1,0 +1,1 @@
+import{r,a as o}from"./iframe-C8T3qzK0.js";import{S as i}from"./index-DxChFdi2.js";var s=r.forwardRef((function Icon2({icon:r,size:s=24,...e},a){return o.jsx(i,{ref:a,fill:"currentColor",...r.props,...e,width:s,height:s})}));export{s as I};

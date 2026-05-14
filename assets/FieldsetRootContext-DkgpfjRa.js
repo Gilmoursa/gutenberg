@@ -1,0 +1,1 @@
+import{f as e}from"./useRenderElement-BsDAZM4k.js";import{r as t}from"./iframe-C8T3qzK0.js";const o=t.createContext({legendId:void 0,setLegendId:()=>{},disabled:void 0});function useFieldsetRootContext(s=!1){const r=t.useContext(o);if(!r&&!s)throw new Error(e(86));return r}export{o as F,useFieldsetRootContext as u};

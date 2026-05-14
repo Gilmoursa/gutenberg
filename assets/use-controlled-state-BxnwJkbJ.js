@@ -1,0 +1,1 @@
+import{i as a,g as t}from"./hook-W1MH_w3U.js";import{r as i}from"./iframe-C8T3qzK0.js";var o={initial:void 0,fallback:""};var r=function useControlledState(r,e=o){const{initial:s,fallback:l}={...o,...e},[f,n]=i.useState(r),u=a(r);return i.useEffect((()=>{u&&f&&n(void 0)}),[u,f]),[t([r,f,s],l),i.useCallback((a=>{u||n(a)}),[u])]};export{r as u};

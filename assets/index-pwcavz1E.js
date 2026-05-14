@@ -1,0 +1,1 @@
+import{u as e}from"./use-memo-one.esm-h2XUhz-v.js";import{d as o}from"./index-D6OBgHjj.js";import{r as s}from"./iframe-C8T3qzK0.js";function useDebounce(n,r,m){const a=e((()=>o(n,r??0,m)),[n,r,m?.leading,m?.trailing,m?.maxWait]);return s.useEffect((()=>()=>a.cancel()),[a]),a}export{useDebounce as u};
